@@ -6,3 +6,10 @@ Java client-server movie ticket booking system with SQLite
 The app displays four sample movies in a Java Swing window.
 
 ![Movie browser showing four sample movies](screenshots/day-01.png)
+
+
+## Day 2 — Server Connection
+
+The movie browser sends PING to the Java server and displays the PONG response.
+
+![Movie browser showing the PONG response](screenshots/day-02.png)
