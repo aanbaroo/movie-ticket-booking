@@ -13,3 +13,9 @@ The app displays four sample movies in a Java Swing window.
 The movie browser sends PING to the Java server and displays the PONG response.
 
 ![Movie browser showing the PONG response](screenshots/Day-02.png)
+
+## Day 3 — Movies from SQLite
+
+Clicking Load Movies displays four movie titles that the Java server reads from SQLite.
+
+![Movie browser showing four movies loaded from SQLite](screenshots/day-03.png)

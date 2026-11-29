@@ -1,6 +1,8 @@
 import java.awt.BorderLayout;
 import java.io.*;
 import java.net.*;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.*;
 
 public class MovieBrowser {
@@ -9,40 +11,51 @@ public class MovieBrowser {
     }
 
     private static void showWindow() {
-        String[] movies = {"Inside Out 2", "Wicked", "Moana 2", "The Wild Robot"};
+        DefaultListModel<String> movies = new DefaultListModel<>();
+        JButton loadButton = new JButton("Load Movies");
+        JLabel status = new JLabel("Click Load Movies to begin");
 
-        JFrame window = new JFrame("Movie Ticket Booking");
-        window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.add(new JScrollPane(new JList<>(movies)), BorderLayout.CENTER);
+        loadButton.addActionListener(event -> {
+            loadButton.setEnabled(false);
+            status.setText("Loading...");
 
-        JButton connectButton = new JButton("Connect to Server");
-        JLabel status = new JLabel("Not connected");
-
-        connectButton.addActionListener(event -> {
-            connectButton.setEnabled(false);
-            status.setText("Connecting...");
-
-            // Check the server in the background so the window stays responsive.
             new Thread(() -> {
-                String message = checkServer();
-                SwingUtilities.invokeLater(() -> {
-                    status.setText(message);
-                    connectButton.setEnabled(true);
-                });
+                try {
+                    List<String> titles = loadMovies();
+
+                    SwingUtilities.invokeLater(() -> {
+                        movies.clear();
+                        for (String title : titles) {
+                            movies.addElement(title);
+                        }
+                        status.setText("Loaded " + movies.size() + " movies from SQLite");
+                        loadButton.setEnabled(true);
+                    });
+                } catch (IOException error) {
+                    SwingUtilities.invokeLater(() -> {
+                        status.setText("Could not load movies. Check the server.");
+                        loadButton.setEnabled(true);
+                    });
+                }
             }).start();
         });
 
         JPanel bottom = new JPanel();
-        bottom.add(connectButton);
+        bottom.add(loadButton);
         bottom.add(status);
-        window.add(bottom, BorderLayout.SOUTH);
 
+        JFrame window = new JFrame("Movie Ticket Booking");
+        window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        window.add(new JScrollPane(new JList<>(movies)), BorderLayout.CENTER);
+        window.add(bottom, BorderLayout.SOUTH);
         window.setSize(500, 250);
         window.setLocationRelativeTo(null);
         window.setVisible(true);
     }
 
-    private static String checkServer() {
+    private static List<String> loadMovies() throws IOException {
+        List<String> titles = new ArrayList<>();
+
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", 5050), 3000);
             socket.setSoTimeout(3000);
@@ -51,14 +64,23 @@ public class MovieBrowser {
             BufferedReader input = new BufferedReader(
                     new InputStreamReader(socket.getInputStream()));
 
-            output.println("PING");
-            String reply = input.readLine();
-            if (reply == null) {
-                return "The server did not reply.";
+            output.println("LIST_MOVIES");
+
+            if (!"MOVIES".equals(input.readLine())) {
+                throw new IOException("Expected a movie list");
             }
-            return "Server responded: " + reply;
-        } catch (IOException error) {
-            return "Could not connect to the server.";
+
+            String line = input.readLine();
+            while (line != null && !"END".equals(line)) {
+                titles.add(line);
+                line = input.readLine();
+            }
+
+            if (line == null) {
+                throw new IOException("The movie list was incomplete");
+            }
         }
+
+        return titles;
     }
 }
