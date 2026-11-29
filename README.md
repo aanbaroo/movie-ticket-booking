@@ -12,4 +12,4 @@ The app displays four sample movies in a Java Swing window.
 
 The movie browser sends PING to the Java server and displays the PONG response.
 
-![Movie browser showing the PONG response](screenshots/day-02.png)
+![Movie browser showing the PONG response](screenshots/Day-02.png)
