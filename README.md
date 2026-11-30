@@ -19,3 +19,9 @@ The movie browser sends PING to the Java server and displays the PONG response.
 Clicking Load Movies displays four movie titles that the Java server reads from SQLite.
 
 ![Movie browser showing four movies loaded from SQLite](screenshots/day-03.png)
+
+## Day 4 — Movie Showtimes
+
+Select a movie and click Show Times to see its showtimes from SQLite.
+
+![Showtimes for Wicked](screenshots/day-04.png)
