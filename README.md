@@ -25,3 +25,9 @@ Clicking Load Movies displays four movie titles that the Java server reads from 
 Select a movie and click Show Times to see its showtimes from SQLite.
 
 ![Showtimes for Wicked](screenshots/day-04.png)
+
+## Day 5 — Seat Availability
+
+After choosing a showtime, users can see booked seats and select an available seat.
+
+![Seat availability for Wicked at 4:30 PM](screenshots/day-05.png)
