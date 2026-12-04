@@ -4,14 +4,26 @@ import java.io.*;
 import java.net.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+// comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
+
+
+// main public class
 public class MovieBrowser {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(MovieBrowser::showWindow);
     }
 
+
+    // **METHODS**
+
+    // create and show main ticket booking window
     private static void showWindow() {
         JFrame window = new JFrame("Movie Ticket Booking");
         DefaultListModel<String> movies = new DefaultListModel<>();
@@ -70,51 +82,149 @@ public class MovieBrowser {
         window.setVisible(true);
     }
 
+
+    // method to diaplay the seats within the window
     private static void showSeats(JFrame window, String movie, String showtime, List<String> seats, JLabel status) {
+        
+        // atomic boolean to prevent refreshes from overlapping +  ui seat refreshing - chatgpt
+        Map<String, JToggleButton> seatButtons = new HashMap<>();
+        AtomicBoolean refreshing = new AtomicBoolean(false);
         JPanel grid = new JPanel(new GridLayout(0, 4, 6, 6));
         JLabel selected = new JLabel("Select an available seat.");
-        ButtonGroup group = new ButtonGroup();
-        String[] selectedSeat = { null };
+        List<String> selectedSeatsArr = new ArrayList<>();
 
+        // to create the seat buttons
         for (String seat : seats) {
             String[] parts = seat.split(":", 2);
             String label = parts[0];
             boolean booked = "1".equals(parts[1]);
 
             // ternary operator > switch
-            JToggleButton button = new JToggleButton(booked ? label + " (Booked)" : label);
-
+            JToggleButton button = new JToggleButton(booked ? "(X)" : label);
+            seatButtons.put(label, button);
             button.setEnabled(!booked);
-            button.addActionListener(event -> { selectedSeat[0] = label; selected.setText("Selected seat: " + label); });
-            group.add(button);
+
+            button.addActionListener( event -> {
+                if ( button.isSelected()) {
+                    selectedSeatsArr.add(label);
+                } else {
+                    selectedSeatsArr.remove(label);
+                }
+                
+                selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat" : "Selected seat(s): " + String.join(", ", selectedSeatsArr ));
+            });
+
             grid.add(button);
         }
 
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.add(grid, BorderLayout.CENTER);
         panel.add(selected, BorderLayout.SOUTH);
+
+        // refresh timer (every 1 second)
+        Timer refreshTimer = new Timer(1000, event -> {
+            if ( !refreshing.compareAndSet(false, true)) {
+                return;
+            }
+
+            String req = "LIST_SEATS\n" + movie + "\n" + showtime;
+
+            new Thread(() -> {
+                try (Socket s = new Socket()) {
+                    s.connect( new InetSocketAddress("127.0.0.1", 5050), 3000);
+                    s.setSoTimeout(3000);
+
+                    PrintWriter output = new PrintWriter( s.getOutputStream(), true);
+                    BufferedReader input = new BufferedReader( new InputStreamReader(s.getInputStream()));
+
+                    output.println(req);
+
+                    if (!"SEATS".equals(input.readLine())) {
+                        throw new IOException("Unexpected server respone");
+                    }
+
+                    List<String> updatedSeatsArr = new ArrayList<>();
+                    String line;
+
+                    while ((line = input.readLine()) != null && !"END".equals(line) ) {
+                        updatedSeatsArr.add(line);
+                    }
+
+                    if ( line == null ) {
+                        throw new IOException("Incomplete response");
+                    }   
+
+                    SwingUtilities.invokeLater(() -> {
+
+                        // using dialog visibility instead since refreshTimer cant be referenced during intialization
+                        if (!panel.isShowing()) {
+                            refreshing.set(false);
+                            return;
+                        }
+                        
+                        
+                        for (String seatData : updatedSeatsArr) {
+                            String[] parts = seatData.split(":", 2);
+                            String label = parts[0];
+                            boolean isBooked = "1".equals(parts[1]);
+
+                            JToggleButton button = seatButtons.get(label);
+
+                            if ( button != null) {
+
+                                boolean wasEnabled = button.isEnabled();
+
+                                if (wasEnabled != !isBooked) {
+                                    button.setEnabled(!isBooked);
+
+                                    if (isBooked) {
+                                        button.setSelected(false);
+                                        selectedSeatsArr.remove(label);
+                                        button.setText("(X)");
+                                    } else {
+                                        button.setText(label);
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                        // using ternary operators for conditional rendering
+                        selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat." : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
+                        refreshing.set(false);
+                    });
+                } catch (IOException error) {
+                    refreshing.set(false);
+                }
+            }).start();
+        });
+
+        refreshTimer.start();
+
         int choice = JOptionPane.showOptionDialog(
                 window, panel, "Book Ticket: " + movie + " - " + showtime,
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.PLAIN_MESSAGE,
-                null,
-                new Object[] { "Book Seat", "Cancel" }, "Book Seat");
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, new Object[] { "Book Seat", "Cancel" }, "Book Seat"
+            );
+
+        refreshTimer.stop();
 
         if ( choice == 0 ) {
 
-            if ( selectedSeat[0] == null) {
+            if ( selectedSeatsArr.isEmpty()) {
                 JOptionPane.showMessageDialog(window, "You need to first choose a seat.");
                 return;
             }
 
-            String request = "BOOK_SEAT\n" + movie + "\n" + showtime + "\n" + selectedSeat[0];
-            bookTicket(window, request, status, movie, showtime, selectedSeat[0]);
+            String request = "BOOK_SEATS\n" + movie + "\n" + showtime + "\n" + String.join(",", selectedSeatsArr);
+            bookTicket(window, request, status, movie, showtime, String.join(", ", selectedSeatsArr));
 
         }
     }
 
-        private static void bookTicket(JFrame window, String request,
-            JLabel status, String movie, String showtime, String seat) {
+
+        // method for booking tickets
+        private static void bookTicket(JFrame window, String request, JLabel status, String movie, String showtime, String seat) {
 
         status.setText("Booking ticket...");
 
@@ -138,14 +248,14 @@ public class MovieBrowser {
                 SwingUtilities.invokeLater(() -> {
                     if (response.startsWith("SUCCESS|")) {
                         String confirmation = response.substring(8);
-                        status.setText("Booking successful!");
+                        status.setText("Booking successful! Enjoy your movie!");
 
                         JOptionPane.showMessageDialog(
                             window,
                             "Booking Successful!\n\n"
                             + "Movie: " + movie + "\n"
                             + "Showtime: " + showtime + "\n"
-                            + "Seat: " + seat + "\n"
+                            + "Seat(s): " + seat + "\n"
                             + "Confirmation: " + confirmation
 
                         );
@@ -164,6 +274,7 @@ public class MovieBrowser {
         }).start();
     }
 
+    // method to fetch requests and show responses from server
     private static void fetch(String request, String header, JLabel status, Consumer<List<String>> showResult) {
         status.setText("Loading...");
 

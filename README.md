@@ -32,9 +32,24 @@ After choosing a showtime, users can see booked seats and select an available se
 
 ![Seat availability for Wicked at 4:30 PM](screenshots/day-05.png)
 
-## Day 6 - Seat Booking
+## Day 6 - Seat Booking + Prevent Duplicates
 
 After selecting a seat, users can now actually book the seat and recieve a confirmation number.
 
+If two clients attempt to book the same seat, the client who attempts to book the same seat as the first client, the booking will not go through and they will be prompted with a message informing them that the seat is no longer available. 
+
 ![Seat Booking button for Inside Out 2 at 1:00 PM](screenshots/Day-06.png)
 ![Seat Booking confirmation number](screenshots/Day-06-pt2.png)
+
+![Client A and B booking the same seat result][screenshots/Day-06-pt3.png]
+
+## Day 7 - UI update and Multi-seat Selection
+
+Implemented conditional rendering to show whether or not the user has selected a seat yet. 
+
+Added the option to select multiple seats in one booking. Only one confirmation number is generated per booking instead of per seat.
+
+Added a refreshTimer to update the UI to the user if another user books the seat while they are viewing the seat selection page.
+
+![Selecting multiple seats in one booking session](screenshots/Day-07-pt1.png)
+![Multiple seats booked under one booking with one unique confirmation number + UI seat map update](screenshots/Day-07-pt2.png)

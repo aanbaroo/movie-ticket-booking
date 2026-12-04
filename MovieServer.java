@@ -1,6 +1,12 @@
 import java.io.*;
 import java.net.*;
 import java.sql.*;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 
 public class MovieServer {
     public static void main(String[] args) throws IOException, SQLException {
@@ -72,10 +78,20 @@ public class MovieServer {
                         bookings (
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
                             movie_id INTEGER NOT NULL,
-                            show_time TEXT NOT NULL, seat_label TEXT NOT NULL, confirmation_num TEXT NOT NULL UNIQUE,
-                            UNIQUE(movie_id, show_time, seat_label),
-                            FOREIGN KEY (movie_id, show_time, seat_label)
-                            REFERENCES showtime_seats(movie_id, show_time, seat_label)
+                            show_time TEXT NOT NULL,
+                            confirmation_num TEXT NOT NULL UNIQUE,
+                            FOREIGN KEY (movie_id, show_time)
+                            REFERENCES showtimes(movie_id, show_time)
+                        )
+                    """);
+            sql.execute("""
+                    CREATE TABLE IF NOT EXISTS 
+                        booking_seats (
+                            booking_id INTEGER NOT NULL,
+                            seat_label TEXT NOT NULL,
+                            PRIMARY KEY (booking_id, seat_label),
+                            FOREIGN KEY (booking_id)
+                            REFERENCES bookings(id) ON DELETE CASCADE
                         )
                     """);
         }
@@ -111,98 +127,129 @@ public class MovieServer {
                 String seat = input.readLine();
 
                 bookSeat(db, output, movie, showtime, seat);
+        } else if("BOOK_SEATS".equals(request)) {
+            String movie = input.readLine();
+            String showtime = input.readLine();
+            String seats = input.readLine();
+
+            bookSeats(db, output, movie, showtime, seats);
         } else {
             output.println("Unknown request");
         }
     }
 
-    private static void bookSeat(Connection db, PrintWriter output, String movie, String showtime, String seat)
-        throws SQLException{
-            if (movie == null || showtime == null || seat == null) {
-                output.println("Error | unable to book.");
+    //  method for booking one seat
+    private static void bookSeat(Connection db, PrintWriter output,String movie, String showtime, String seat) throws SQLException {
+        bookSeats(db, output, movie, showtime, seat);
+    }
+
+    // method for booking more than one seat
+    private static void bookSeats(Connection db, PrintWriter output, String movie, String showtime, String seats) throws SQLException {
+
+        if (movie == null || showtime == null || seats == null || movie.isBlank() || showtime.isBlank() || seats.isBlank()) {
+            output.println("ERROR|Invalid booking request");
+            return;
+        }
+
+        String[] selectedSeats = seats.split(",");
+        Set<String> uniqueSeats = new HashSet<>();
+
+        for (String seat : selectedSeats) {
+            String label = seat.trim();
+
+            if (label.isEmpty() || !uniqueSeats.add(label)) {
+                output.println("ERROR|Invalid or duplicate seat selection");
                 return;
-            } 
+            }
+        }
 
-            String locateSeat = """ 
-                SELECT s.is_booked FROM showtime_seats s 
-                JOIN movies m ON m.id = s.movie_id
-                    WHERE m.title = ?
-                        AND s.show_time = ? AND s.seat_label = ?
-            """;
+        // confirmation code per booking, not per seat
+        String confirmationNum = "BK-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
-            try (PreparedStatement sql = db.prepareStatement(locateSeat)) {
-                
-                sql.setString(1, movie);
-                sql.setString(2, showtime);
-                sql.setString(3, seat);
+        db.setAutoCommit(false);
 
-                try (ResultSet res = sql.executeQuery()) {
+        try {
+            String saveBooking = """
+                    INSERT INTO bookings (movie_id, show_time, confirmation_num)
+                    SELECT id, ?, ?
+                    FROM movies
+                    WHERE title = ?
+                    """;
 
-                    if (!res.next()) {
-                        output.println("ERROR|Seat not found.");
-                        return;
+            // create booking
+            int bookingId;
+
+            try (PreparedStatement sql = db.prepareStatement( saveBooking, Statement.RETURN_GENERATED_KEYS)) {
+
+                sql.setString(1, showtime);
+                sql.setString(2, confirmationNum);
+                sql.setString(3, movie);
+
+                if (sql.executeUpdate() != 1) {
+                    throw new SQLException("Movie or showtime not found");
+                }
+
+                try (ResultSet keys = sql.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("Could not create booking");
                     }
-
-                    if (res.getInt("is_booked") == 1) {
-                        output.println("ERROR|Someone has already booked this seat!");
-                        return;
-                    }
+                    bookingId = keys.getInt(1);
                 }
             }
 
-            String confirmationNum = "BK-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            db.setAutoCommit(false);
-
-            try {
-                String updateSeat = """
+            String updateSeat = """
                     UPDATE showtime_seats
                     SET is_booked = 1
                     WHERE movie_id = (
                         SELECT id FROM movies WHERE title = ?
                     )
-                        AND show_time = ? AND seat_label = ? AND is_booked = 0
-                """;
-                try (PreparedStatement sql = db.prepareStatement(updateSeat)) {
+                    AND show_time = ?
+                    AND seat_label = ?
+                    AND is_booked = 0
+                    """;
+
+            String saveSeat = """
+                    INSERT INTO booking_seats (booking_id, seat_label)
+                    VALUES (?, ?)
+                    """;
+            
+            for (String seat : selectedSeats) {
+                String label = seat.trim();
+
+                try ( PreparedStatement sql = db.prepareStatement(updateSeat)) {
                     sql.setString(1, movie);
                     sql.setString(2, showtime);
-                    sql.setString(3, seat);
+                    sql.setString(3, label);
 
                     if (sql.executeUpdate() != 1) {
                         db.rollback();
-                        output.println("ERROR|The seat is unavailable.");
+                        output.println("ERROR|Seat " + label + " is unavailable or does not exist");
                         return;
                     }
                 }
 
-                String saveBooking = """
-                    INSERT INTO bookings (movie_id, show_time, seat_label, confirmation_num)
-                    SELECT id, ?, ?, ? 
-                    FROM movies  WHERE title = ?
-                """;
-
-                try (PreparedStatement sql = db.prepareStatement(saveBooking)) {
-
-                    sql.setString(1, showtime);
-                    sql.setString(2, seat);
-                    sql.setString(3, confirmationNum);
-                    sql.setString(4, movie);
-
-                if (sql.executeUpdate() != 1) {
-                        throw new SQLException("Booking could not be saved");
-                    }
+                try (PreparedStatement sql = db.prepareStatement(saveSeat)) {
+                    sql.setInt(1, bookingId);
+                    sql.setString(2, label);
+                    sql.executeUpdate();
                 }
-
-                db.commit();
-                output.println("SUCCESS|" + confirmationNum);
-
-            } catch (SQLException e) {
-                db.rollback();
-                System.out.println("Booking error: " + e.getMessage());
-                output.println("ERROR|Count not save booking.");
-            } finally {
-                db.setAutoCommit(true);
             }
+
+            db.commit();
+            output.println("SUCCESS|" + confirmationNum);
+
+        } catch (SQLException error) {
+            db.rollback();
+            System.out.println("Booking error: " + error.getMessage());
+            output.println("ERROR|Could not save booking");
+
+        } finally {
+            db.setAutoCommit(true);
         }
+    }
+
+
 
     private static void sendList(Connection db, PrintWriter output, String header,
             String query, String... values) throws SQLException {
