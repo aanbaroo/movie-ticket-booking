@@ -38,13 +38,13 @@ After selecting a seat, users can now actually book the seat and recieve a confi
 
 If two clients attempt to book the same seat, the client who attempts to book the same seat as the first client, the booking will not go through and they will be prompted with a message informing them that the seat is no longer available. 
 
-### Seat booking UI
+### Seat booking UI:
 ![Seat Booking button for Inside Out 2 at 1:00 PM](screenshots/Day-06.png)
 
 ### Client A and B attempting to book the same seat:
 ![Client A and B booking the same seat result](screenshots/Day-06-pt3.png)
 
-## Day 7 - UI update and Multi-seat Selection
+## Day 7 - UI Update + Multi-seat Selection
 
 Implemented conditional rendering to show whether or not the user has selected a seat yet. 
 
