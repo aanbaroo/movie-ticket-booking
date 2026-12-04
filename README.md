@@ -41,7 +41,7 @@ If two clients attempt to book the same seat, the client who attempts to book th
 ![Seat Booking button for Inside Out 2 at 1:00 PM](screenshots/Day-06.png)
 ![Seat Booking confirmation number](screenshots/Day-06-pt2.png)
 
-![Client A and B booking the same seat result][screenshots/Day-06-pt3.png]
+![Client A and B booking the same seat result](screenshots/Day-06-pt3.png)
 
 ## Day 7 - UI update and Multi-seat Selection
 
