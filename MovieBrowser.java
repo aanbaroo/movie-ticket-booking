@@ -3,16 +3,15 @@ import java.awt.GridLayout;
 import java.io.*;
 import java.net.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
-
+// test
 
 // main public class
 public class MovieBrowser {
