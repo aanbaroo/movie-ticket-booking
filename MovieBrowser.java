@@ -69,9 +69,26 @@ public class MovieBrowser {
             });
         });
 
+
+        // cancel booking button
+        JButton cancel = new JButton("Cancel Booking");
+
+        cancel.addActionListener(event -> {
+            String confirmCode = JOptionPane.showInputDialog(window, "Enter the confirmation number for the booking you want to cancel: ", "Cancel Booking", JOptionPane.QUESTION_MESSAGE);
+
+            if ( confirmCode  == null) {
+                return;
+            } else if (confirmCode.isBlank()) {
+                JOptionPane.showMessageDialog(window, "Please enter a confirmation code.", "Invalid input.", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            status.setText("Booking cancellation request: " + confirmCode.trim());
+        });
+
         JPanel bottom = new JPanel();
         bottom.add(load);
         bottom.add(show);
+        bottom.add(cancel);
         bottom.add(status);
 
         window.add(new JScrollPane(movieList), BorderLayout.CENTER);
@@ -110,7 +127,7 @@ public class MovieBrowser {
                 } else {
                     selectedSeatsArr.remove(label);
                 }
-                
+
                 selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat" : "Selected seat(s): " + String.join(", ", selectedSeatsArr ));
             });
 

@@ -44,6 +44,8 @@ If two clients attempt to book the same seat, the client who attempts to book th
 ### Client A and B attempting to book the same seat:
 ![Client A and B booking the same seat result](screenshots/Day-06-pt3.png)
 
+<sub><i>— Ayah</i></sub>
+
 ## Day 7 - UI Update + Multi-seat Selection
 
 Implemented conditional rendering to show whether or not the user has selected a seat yet. 
@@ -59,3 +61,12 @@ Added a refreshTimer to update the UI to the user if another user books the seat
 ### Multiple seats booked under one booking with one unique confirmation number + UI seat map update:
 
 ![Multiple seats booked under one booking with one unique confirmation number + UI seat map update](screenshots/Day-07-pt2.png)
+
+<sub><i>— Ayah</i></sub>
+
+## Day 8 - Booking Cancellation Feature 
+
+Gives the user an option to cancel a booking by providing their confirmation code.
+
+### Cancel booking button:
+![Cancel booking button](screenshots/Day-08-pt1.png)
