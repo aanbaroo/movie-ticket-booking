@@ -64,12 +64,17 @@ Added a refreshTimer to update the UI to the user if another user books the seat
 
 <sub><i>— Ayah</i></sub>
 
-## Day 8 - Booking Cancellation Feature 
+## Day 8 - Booking Cancellation + Clipboard Feature 
 
-Gives the user an option to cancel a booking by providing their confirmation code.
+Gives the user an option to cancel a booking by providing their confirmation code. Also added a feature to copy the confirmation code to the users clipboard. If a user decides to cancel their booking, the seats will be released and will be avaiable to purchase again.
 
-### Cancel booking button:
-![Cancel booking button](screenshots/Day-08-pt1.png)
+### Booking + Copy to Clipboard button:
+![Booking + Copy to Clipboard button](screenshots/Day-08-pt1.png)
+![Copy to Clipboard success](screenshots/Day-08-pt2.png)
+
+### Cancel booking option pane + cancellation success info message:
+![Cancel booking option pane](screenshots/Day-08-pt3.png)
+![Cancellation success info message](screenshots/Day-08-pt4.png)
 
 <sub><i>— Ayah</i></sub>
 

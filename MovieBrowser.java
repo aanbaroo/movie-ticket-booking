@@ -1,5 +1,7 @@
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.io.*;
 import java.net.*;
 import java.util.ArrayList;
@@ -10,15 +12,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+// Formatted document with extenstion !!! - Ayah
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
-
 
 // main public class
 public class MovieBrowser {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(MovieBrowser::showWindow);
     }
-
 
     // **METHODS**
 
@@ -68,20 +69,22 @@ public class MovieBrowser {
             });
         });
 
-
         // cancel booking button
         JButton cancel = new JButton("Cancel Booking");
 
         cancel.addActionListener(event -> {
-            String confirmCode = JOptionPane.showInputDialog(window, "Enter the confirmation number for the booking you want to cancel: ", "Cancel Booking", JOptionPane.QUESTION_MESSAGE);
+            String confirmCode = JOptionPane.showInputDialog(window,
+                    "Enter the confirmation number for the booking you want to cancel: ", "Cancel Booking",
+                    JOptionPane.QUESTION_MESSAGE);
 
-            if ( confirmCode  == null) {
+            if (confirmCode == null) {
                 return;
             } else if (confirmCode.isBlank()) {
-                JOptionPane.showMessageDialog(window, "Please enter a confirmation code.", "Invalid input.", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(window, "Please enter a confirmation code.", "Invalid input.",
+                        JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            status.setText("Booking cancellation request: " + confirmCode.trim());
+            cancelBooking(window, confirmCode.trim(), status);
         });
 
         JPanel bottom = new JPanel();
@@ -98,11 +101,11 @@ public class MovieBrowser {
         window.setVisible(true);
     }
 
-
     // method to diaplay the seats within the window
     private static void showSeats(JFrame window, String movie, String showtime, List<String> seats, JLabel status) {
-        
-        // atomic boolean to prevent refreshes from overlapping +  ui seat refreshing - chatgpt
+
+        // atomic boolean to prevent refreshes from overlapping + ui seat refreshing -
+        // chatgpt
         Map<String, JToggleButton> seatButtons = new HashMap<>();
         AtomicBoolean refreshing = new AtomicBoolean(false);
         JPanel grid = new JPanel(new GridLayout(0, 4, 6, 6));
@@ -120,14 +123,15 @@ public class MovieBrowser {
             seatButtons.put(label, button);
             button.setEnabled(!booked);
 
-            button.addActionListener( event -> {
-                if ( button.isSelected()) {
+            button.addActionListener(event -> {
+                if (button.isSelected()) {
                     selectedSeatsArr.add(label);
                 } else {
                     selectedSeatsArr.remove(label);
                 }
 
-                selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat" : "Selected seat(s): " + String.join(", ", selectedSeatsArr ));
+                selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat"
+                        : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
             });
 
             grid.add(button);
@@ -139,7 +143,7 @@ public class MovieBrowser {
 
         // refresh timer (every 1 second)
         Timer refreshTimer = new Timer(1000, event -> {
-            if ( !refreshing.compareAndSet(false, true)) {
+            if (!refreshing.compareAndSet(false, true)) {
                 return;
             }
 
@@ -147,11 +151,11 @@ public class MovieBrowser {
 
             new Thread(() -> {
                 try (Socket s = new Socket()) {
-                    s.connect( new InetSocketAddress("127.0.0.1", 5050), 3000);
+                    s.connect(new InetSocketAddress("127.0.0.1", 5050), 3000);
                     s.setSoTimeout(3000);
 
-                    PrintWriter output = new PrintWriter( s.getOutputStream(), true);
-                    BufferedReader input = new BufferedReader( new InputStreamReader(s.getInputStream()));
+                    PrintWriter output = new PrintWriter(s.getOutputStream(), true);
+                    BufferedReader input = new BufferedReader(new InputStreamReader(s.getInputStream()));
 
                     output.println(req);
 
@@ -162,23 +166,23 @@ public class MovieBrowser {
                     List<String> updatedSeatsArr = new ArrayList<>();
                     String line;
 
-                    while ((line = input.readLine()) != null && !"END".equals(line) ) {
+                    while ((line = input.readLine()) != null && !"END".equals(line)) {
                         updatedSeatsArr.add(line);
                     }
 
-                    if ( line == null ) {
+                    if (line == null) {
                         throw new IOException("Incomplete response");
-                    }   
+                    }
 
                     SwingUtilities.invokeLater(() -> {
 
-                        // using dialog visibility instead since refreshTimer cant be referenced during intialization
+                        // using dialog visibility instead since refreshTimer cant be referenced during
+                        // intialization
                         if (!panel.isShowing()) {
                             refreshing.set(false);
                             return;
                         }
-                        
-                        
+
                         for (String seatData : updatedSeatsArr) {
                             String[] parts = seatData.split(":", 2);
                             String label = parts[0];
@@ -186,7 +190,7 @@ public class MovieBrowser {
 
                             JToggleButton button = seatButtons.get(label);
 
-                            if ( button != null) {
+                            if (button != null) {
 
                                 boolean wasEnabled = button.isEnabled();
 
@@ -204,9 +208,9 @@ public class MovieBrowser {
                             }
                         }
 
-                        
                         // using ternary operators for conditional rendering
-                        selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat." : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
+                        selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat."
+                                : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
                         refreshing.set(false);
                     });
                 } catch (IOException error) {
@@ -220,14 +224,13 @@ public class MovieBrowser {
         int choice = JOptionPane.showOptionDialog(
                 window, panel, "Book Ticket: " + movie + " - " + showtime,
                 JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                null, new Object[] { "Book Seat", "Cancel" }, "Book Seat"
-            );
+                null, new Object[] { "Book Seat", "Cancel" }, "Book Seat");
 
         refreshTimer.stop();
 
-        if ( choice == 0 ) {
+        if (choice == 0) {
 
-            if ( selectedSeatsArr.isEmpty()) {
+            if (selectedSeatsArr.isEmpty()) {
                 JOptionPane.showMessageDialog(window, "You need to first choose a seat.");
                 return;
             }
@@ -238,9 +241,9 @@ public class MovieBrowser {
         }
     }
 
-
-        // method for booking tickets
-        private static void bookTicket(JFrame window, String request, JLabel status, String movie, String showtime, String seat) {
+    // method for booking tickets
+    private static void bookTicket(JFrame window, String request, JLabel status, String movie, String showtime,
+            String seat) {
 
         status.setText("Booking ticket...");
 
@@ -266,25 +269,92 @@ public class MovieBrowser {
                         String confirmation = response.substring(8);
                         status.setText("Booking successful! Enjoy your movie!");
 
-                        JOptionPane.showMessageDialog(
-                            window,
-                            "Booking Successful!\n\n"
-                            + "Movie: " + movie + "\n"
-                            + "Showtime: " + showtime + "\n"
-                            + "Seat(s): " + seat + "\n"
-                            + "Confirmation: " + confirmation
+                        String bookingStr = "Booking Successful!\n\n"
+                                + "Movie: " + movie + "\n"
+                                + "Showtime: " + showtime + "\n"
+                                + "Seat(s): " + seat + "\n"
+                                + "Confirmation: " + confirmation;
 
-                        );
+                        Object[] options = { "Copy Confirmation Code", "Close" };
+
+                        int choice = JOptionPane.showOptionDialog(
+                                window,
+                                bookingStr,
+                                "Booking Confirmation",
+                                JOptionPane.DEFAULT_OPTION,
+                                JOptionPane.INFORMATION_MESSAGE,
+                                null,
+                                options,
+                                options[0]);
+
+                        if ( choice == 0) {
+                            StringSelection sel = new StringSelection(confirmation);
+                            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(sel, null);
+
+                            status.setText("Code copied to clipboard!");
+                            
+                            String text = "Confirmation code copied to clipboard!\n" + confirmation;
+
+                            JOptionPane.showMessageDialog(window, text);
+                        }
                     } else {
                         status.setText("Something went wrong with the booking.");
-                        JOptionPane.showMessageDialog( window, response.startsWith("ERROR|") ? response.substring(6) : response );
+                        JOptionPane.showMessageDialog(window,
+                                response.startsWith("ERROR|") ? response.substring(6) : response);
                     }
                 });
 
             } catch (IOException error) {
                 SwingUtilities.invokeLater(() -> {
                     status.setText("Could not complete booking.");
-                    JOptionPane.showMessageDialog( window, "Connection error: " + error.getMessage() );
+                    JOptionPane.showMessageDialog(window, "Connection error: " + error.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    // method to cancel booking with confirmation code
+
+    private static void cancelBooking(JFrame window, String confirmCode, JLabel status) {
+        status.setText("Cancelling booking..");
+
+        new Thread(() -> {
+            try (Socket s = new Socket()) {
+                s.connect(new InetSocketAddress("127.0.0.1", 5050), 3000);
+                s.setSoTimeout(3000);
+
+                PrintWriter output = new PrintWriter(s.getOutputStream(), true);
+                BufferedReader input = new BufferedReader(new InputStreamReader(s.getInputStream()));
+
+                output.println("CANCEL_BOOKING");
+                output.println(confirmCode);
+
+                String res = input.readLine();
+
+                if ( res == null) {
+                    throw new IOException("No response");
+                }
+
+                SwingUtilities.invokeLater(() -> {
+                    if ( res.startsWith("SUCCESS|") ) {
+                        status.setText("Booking has been successfully cancelled!");
+
+                        String cancelBKStr = "Your booking has been successfully cancelled!\n\n" + "Confirmation Code: " + confirmCode + "\n";
+
+                        JOptionPane.showMessageDialog(window, cancelBKStr + "Your seats have been released", "Cancellation success!", JOptionPane.INFORMATION_MESSAGE);
+                    
+                    } else {
+                        String message = res.startsWith("ERROR|") ? res.substring(6) : "Error with booking cancellation.";
+                        status.setText("Booking cancellation failed.");
+
+                        JOptionPane.showMessageDialog(window, message, "Cancellation failed!", JOptionPane.ERROR_MESSAGE);
+                    }
+                });
+            } catch (IOException e) {
+                SwingUtilities.invokeLater(() -> {
+                    status.setText("Cannot connect to server!");
+                    JOptionPane.showMessageDialog(null, "The server is unavaible, please try again later.",
+                            "Connection error", JOptionPane.ERROR_MESSAGE);
                 });
             }
         }).start();
@@ -319,10 +389,11 @@ public class MovieBrowser {
 
                 SwingUtilities.invokeLater(() -> showResult.accept(results));
 
-            } catch (IOException error) {
+            } catch (IOException e) {
                 SwingUtilities.invokeLater(() -> {
                     status.setText("Cannot connect to server!");
-                    JOptionPane.showMessageDialog(null, "The server is unavaible, please try again later.", "ERROR_MESSAGE", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "The server is unavaible, please try again later.",
+                            "ERROR_MESSAGE", JOptionPane.ERROR_MESSAGE);
                 });
             }
         }).start();

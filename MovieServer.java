@@ -1,12 +1,12 @@
 import java.io.*;
 import java.net.*;
 import java.sql.*;
-import java.util.List;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+// added to get rid of warnings
+@SuppressWarnings("ConvertToStringSwitch")
 
 public class MovieServer {
     public static void main(String[] args) throws IOException, SQLException {
@@ -85,7 +85,7 @@ public class MovieServer {
                         )
                     """);
             sql.execute("""
-                    CREATE TABLE IF NOT EXISTS 
+                    CREATE TABLE IF NOT EXISTS
                         booking_seats (
                             booking_id INTEGER NOT NULL,
                             seat_label TEXT NOT NULL,
@@ -121,32 +121,38 @@ public class MovieServer {
                     WHERE movies.title = ? AND show_time = ?
                     ORDER BY seat_label
                     """, input.readLine(), input.readLine());
-        } else if("BOOK_SEAT".equals(request)) {
-                String movie = input.readLine();
-                String showtime = input.readLine();
-                String seat = input.readLine();
+        } else if ("BOOK_SEAT".equals(request)) {
+            String movie = input.readLine();
+            String showtime = input.readLine();
+            String seat = input.readLine();
 
-                bookSeat(db, output, movie, showtime, seat);
-        } else if("BOOK_SEATS".equals(request)) {
+            bookSeat(db, output, movie, showtime, seat);
+        } else if ("BOOK_SEATS".equals(request)) {
             String movie = input.readLine();
             String showtime = input.readLine();
             String seats = input.readLine();
 
             bookSeats(db, output, movie, showtime, seats);
+        } else if ("CANCEL_BOOKING".equals(request)) {
+            String confirmCode = input.readLine();
+            cancelBooking(db, output, confirmCode);
         } else {
             output.println("Unknown request");
         }
     }
 
-    //  method for booking one seat
-    private static void bookSeat(Connection db, PrintWriter output,String movie, String showtime, String seat) throws SQLException {
+    // method for booking one seat
+    private static void bookSeat(Connection db, PrintWriter output, String movie, String showtime, String seat)
+            throws SQLException {
         bookSeats(db, output, movie, showtime, seat);
     }
 
     // method for booking more than one seat
-    private static void bookSeats(Connection db, PrintWriter output, String movie, String showtime, String seats) throws SQLException {
+    private static void bookSeats(Connection db, PrintWriter output, String movie, String showtime, String seats)
+            throws SQLException {
 
-        if (movie == null || showtime == null || seats == null || movie.isBlank() || showtime.isBlank() || seats.isBlank()) {
+        if (movie == null || showtime == null || seats == null || movie.isBlank() || showtime.isBlank()
+                || seats.isBlank()) {
             output.println("ERROR|Invalid booking request");
             return;
         }
@@ -180,7 +186,7 @@ public class MovieServer {
             // create booking
             int bookingId;
 
-            try (PreparedStatement sql = db.prepareStatement( saveBooking, Statement.RETURN_GENERATED_KEYS)) {
+            try (PreparedStatement sql = db.prepareStatement(saveBooking, Statement.RETURN_GENERATED_KEYS)) {
 
                 sql.setString(1, showtime);
                 sql.setString(2, confirmationNum);
@@ -213,11 +219,11 @@ public class MovieServer {
                     INSERT INTO booking_seats (booking_id, seat_label)
                     VALUES (?, ?)
                     """;
-            
+
             for (String seat : selectedSeats) {
                 String label = seat.trim();
 
-                try ( PreparedStatement sql = db.prepareStatement(updateSeat)) {
+                try (PreparedStatement sql = db.prepareStatement(updateSeat)) {
                     sql.setString(1, movie);
                     sql.setString(2, showtime);
                     sql.setString(3, label);
@@ -249,7 +255,85 @@ public class MovieServer {
         }
     }
 
+    private static void cancelBooking(Connection db, PrintWriter output, String confirmCode) {
+        if (confirmCode == null || confirmCode.isBlank()) {
+            output.println("ERROR|Please enter confirmation code. (ex. BK-12345678)");
+            return;
+        }
+        try {
+            db.setAutoCommit(false);
 
+            int bookingId;
+            String movieId;
+            String showtime;
+
+            String findBooking = "SELECT id, movie_id, show_time FROM bookings WHERE confirmation_num = ?";
+
+            try (PreparedStatement statement = db.prepareStatement(findBooking)) {
+
+                statement.setString(1, confirmCode.trim());
+
+                try (ResultSet res = statement.executeQuery()) {
+                    if (!res.next()) {
+                        db.rollback();
+                        output.println("ERROR|Invalid confirmation code.");
+                        return;
+                    }
+
+                    bookingId = res.getInt("id");
+                    movieId = res.getString("movie_id");
+                    showtime = res.getString("show_time");
+                }
+            }
+
+            String releaseSeats = "UPDATE showtime_seats SET is_booked = 0 WHERE movie_id = ? AND show_time = ? AND seat_label = ?";
+            String findSeats = "SELECT seat_label FROM booking_seats WHERE booking_id = ?";
+
+            try (
+                PreparedStatement seats = db.prepareStatement(findSeats); 
+                PreparedStatement update = db.prepareStatement(releaseSeats))  {
+                seats.setInt(1, bookingId);
+
+                try (ResultSet res = seats.executeQuery()) {
+                    while (res.next()) {
+                        update.setString(1, movieId);
+                        update.setString(2, showtime);
+                        update.setString(3, res.getString("seat_label"));
+                        update.executeUpdate();
+                    }
+                }
+            }
+
+            try (PreparedStatement statement =  db.prepareStatement("DELETE FROM booking_seats WHERE booking_id = ?")) {
+                    statement.setInt(1, bookingId);
+                    statement.executeUpdate();
+                }
+
+                try (PreparedStatement statement = db.prepareStatement("DELETE FROM bookings WHERE id = ?")) {
+                    statement.setInt(1, bookingId);
+                    statement.executeUpdate();
+                }
+
+                db.commit();
+                output.println("SUCCESS| Booking cancelled.");
+
+        } catch (SQLException e) {
+            try {
+                db.rollback();
+            } catch (SQLException rollbackError)  {
+                rollbackError.printStackTrace();
+            }
+
+            e.printStackTrace();
+            output.println("ERROR|Failed to cancel booking.");
+        } finally {
+            try {
+                db.setAutoCommit(true);
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
 
     private static void sendList(Connection db, PrintWriter output, String header,
             String query, String... values) throws SQLException {
