@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import javax.swing.*;
 
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
-// test
+
 
 // main public class
 public class MovieBrowser {
@@ -320,7 +320,10 @@ public class MovieBrowser {
                 SwingUtilities.invokeLater(() -> showResult.accept(results));
 
             } catch (IOException error) {
-                SwingUtilities.invokeLater(() -> status.setText("Error loading data."));
+                SwingUtilities.invokeLater(() -> {
+                    status.setText("Cannot connect to server!");
+                    JOptionPane.showMessageDialog(null, "The server is unavaible, please try again later.", "ERROR_MESSAGE", JOptionPane.ERROR_MESSAGE);
+                });
             }
         }).start();
     }

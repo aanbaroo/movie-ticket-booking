@@ -70,3 +70,14 @@ Gives the user an option to cancel a booking by providing their confirmation cod
 
 ### Cancel booking button:
 ![Cancel booking button](screenshots/Day-08-pt1.png)
+
+<sub><i>— Ayah</i></sub>
+
+## Day 9 - Improved GUI Error Handling
+
+Added better GUI text and an error dialog box clearly communicating to the user what is wrong.
+
+### Improved GUI + error dialog box:
+![Improved GUI + error dialog box](screenshots/Day-09-pt1.png)
+
+<sub><i>— Ayah</i></sub>
