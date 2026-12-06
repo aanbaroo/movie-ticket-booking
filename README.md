@@ -76,6 +76,9 @@ Gives the user an option to cancel a booking by providing their confirmation cod
 ![Cancel booking option pane](screenshots/Day-08-pt3.png)
 ![Cancellation success info message](screenshots/Day-08-pt4.png)
 
+### Invalid confirmation code error message:
+![Invalid confirmation code error message](screenshots/Day-08-pt5.png)
+
 <sub><i>— Ayah</i></sub>
 
 ## Day 9 - Improved GUI Error Handling
