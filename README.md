@@ -89,3 +89,14 @@ Added better GUI text and an error dialog box clearly communicating to the user 
 ![Improved GUI + error dialog box](screenshots/Day-09-pt1.png)
 
 <sub><i>— Ayah</i></sub>
+
+## Day 10 – Admin Functionality and Final Testing
+
+Added movie and showtime management to the admin dashboard.
+Tested ticket booking, cancellation, and database updates.
+
+![Admin Dashboard](screenshots/day-10.png)
+
+![Successful Cancellation](screenshots/day-10-cancellation.png)
+
+![Updated Dashboard](screenshots/day-10-after-cancellation.png)

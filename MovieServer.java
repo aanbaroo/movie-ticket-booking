@@ -1,3 +1,4 @@
+
 import java.io.*;
 import java.net.*;
 import java.sql.*;
@@ -11,7 +12,7 @@ import java.util.UUID;
 public class MovieServer {
     public static void main(String[] args) throws IOException, SQLException {
         try (Connection db = DriverManager.getConnection("jdbc:sqlite:movies.db");
-                ServerSocket server = new ServerSocket(5050)) {
+             ServerSocket server = new ServerSocket(5050)) {
             setupDatabase(db);
             System.out.println("Movie server is running on port 5050.");
 
@@ -50,6 +51,7 @@ public class MovieServer {
                     WITH times(time) AS (VALUES ('1:00 PM'), ('4:30 PM'), ('7:00 PM'))
                     INSERT OR IGNORE INTO showtimes (movie_id, show_time)
                     SELECT id, time FROM movies CROSS JOIN times
+                    WHERE title IN ('Inside Out 2', 'Wicked', 'Moana 2', 'The Wild Robot')
                     """);
             sql.execute("""
                     CREATE TABLE IF NOT EXISTS showtime_seats (
@@ -136,6 +138,26 @@ public class MovieServer {
         } else if ("CANCEL_BOOKING".equals(request)) {
             String confirmCode = input.readLine();
             cancelBooking(db, output, confirmCode);
+        } else if ("ADMIN_BOOKINGS".equals(request)) {
+            sendList(db, output, "BOOKINGS", """
+                    SELECT movies.title || '|' || bookings.show_time
+                    || '|' || GROUP_CONCAT(booking_seats.seat_label, ', ')
+                    || '|' || bookings.confirmation_num
+                    FROM bookings
+                    JOIN movies ON movies.id = bookings.movie_id
+                    JOIN booking_seats ON booking_seats.booking_id = bookings.id
+                    GROUP BY bookings.id
+                    ORDER BY bookings.id
+                    """);
+        } else if ("ADMIN_SHOWTIMES".equals(request)) {
+            sendList(db, output, "SHOWTIMES", """
+                    SELECT movies.title || '|' || show_time
+                    FROM showtimes
+                    JOIN movies ON movies.id = showtimes.movie_id
+                    ORDER BY movies.id, show_time
+                    """);
+        } else if ("ADD_SHOWTIME".equals(request)) {
+            addShowtime(db, output, input.readLine(), input.readLine());
         } else {
             output.println("Unknown request");
         }
@@ -290,8 +312,8 @@ public class MovieServer {
             String findSeats = "SELECT seat_label FROM booking_seats WHERE booking_id = ?";
 
             try (
-                PreparedStatement seats = db.prepareStatement(findSeats); 
-                PreparedStatement update = db.prepareStatement(releaseSeats))  {
+                    PreparedStatement seats = db.prepareStatement(findSeats);
+                    PreparedStatement update = db.prepareStatement(releaseSeats)) {
                 seats.setInt(1, bookingId);
 
                 try (ResultSet res = seats.executeQuery()) {
@@ -304,23 +326,23 @@ public class MovieServer {
                 }
             }
 
-            try (PreparedStatement statement =  db.prepareStatement("DELETE FROM booking_seats WHERE booking_id = ?")) {
-                    statement.setInt(1, bookingId);
-                    statement.executeUpdate();
-                }
+            try (PreparedStatement statement = db.prepareStatement("DELETE FROM booking_seats WHERE booking_id = ?")) {
+                statement.setInt(1, bookingId);
+                statement.executeUpdate();
+            }
 
-                try (PreparedStatement statement = db.prepareStatement("DELETE FROM bookings WHERE id = ?")) {
-                    statement.setInt(1, bookingId);
-                    statement.executeUpdate();
-                }
+            try (PreparedStatement statement = db.prepareStatement("DELETE FROM bookings WHERE id = ?")) {
+                statement.setInt(1, bookingId);
+                statement.executeUpdate();
+            }
 
-                db.commit();
-                output.println("SUCCESS| Booking cancelled.");
+            db.commit();
+            output.println("SUCCESS| Booking cancelled.");
 
         } catch (SQLException e) {
             try {
                 db.rollback();
-            } catch (SQLException rollbackError)  {
+            } catch (SQLException rollbackError) {
                 rollbackError.printStackTrace();
             }
 
@@ -335,8 +357,65 @@ public class MovieServer {
         }
     }
 
+    // Add a movie and showtime, or another time for an existing movie
+    private static void addShowtime(Connection db, PrintWriter output,
+                                    String movie, String time) throws SQLException {
+
+        if (movie == null || movie.isBlank() || movie.contains("|")
+                || movie.strip().equals("END") || time == null
+                || !time.matches("(1[0-2]|[1-9]):[0-5][0-9] (AM|PM)")) {
+            output.println("ERROR|Enter a valid movie and showtime, such as 6:00 PM.");
+            return;
+        }
+
+        movie = movie.trim();
+        db.setAutoCommit(false);
+
+        try {
+            try (PreparedStatement sql = db.prepareStatement(
+                    "INSERT OR IGNORE INTO movies (title) VALUES (?)")) {
+                sql.setString(1, movie);
+                sql.executeUpdate();
+            }
+
+            try (PreparedStatement sql = db.prepareStatement("""
+                    INSERT INTO showtimes (movie_id, show_time)
+                    SELECT id, ? FROM movies WHERE title = ?
+                    """)) {
+                sql.setString(1, time);
+                sql.setString(2, movie);
+                sql.executeUpdate();
+            }
+
+            try (PreparedStatement sql = db.prepareStatement("""
+                    INSERT INTO showtime_seats
+                    (movie_id, show_time, seat_label, is_booked)
+                    SELECT id, ?, ?, 0 FROM movies WHERE title = ?
+                    """)) {
+
+                for (char row = 'A'; row <= 'C'; row++) {
+                    for (int seat = 1; seat <= 4; seat++) {
+                        sql.setString(1, time);
+                        sql.setString(2, "" + row + seat);
+                        sql.setString(3, movie);
+                        sql.executeUpdate();
+                    }
+                }
+            }
+
+            db.commit();
+            output.println("SUCCESS|Movie and showtime saved.");
+
+        } catch (SQLException e) {
+            db.rollback();
+            output.println("ERROR|Showtime already exists or could not be saved.");
+        } finally {
+            db.setAutoCommit(true);
+        }
+    }
+
     private static void sendList(Connection db, PrintWriter output, String header,
-            String query, String... values) throws SQLException {
+                                 String query, String... values) throws SQLException {
         try (PreparedStatement sql = db.prepareStatement(query)) {
             for (int i = 0; i < values.length; i++) {
                 sql.setString(i + 1, values[i]);
