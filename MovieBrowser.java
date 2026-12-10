@@ -1,7 +1,9 @@
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.Toolkit;
+import java.awt.Color;
 import java.awt.datatransfer.StringSelection;
+import java.awt.Image;
 import java.io.*;
 import java.net.*;
 import java.util.ArrayList;
@@ -11,6 +13,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
 
 // Formatted document with extenstion !!! - Ayah
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
@@ -18,6 +22,7 @@ import javax.swing.*;
 // main public class
 public class MovieBrowser {
     public static void main(String[] args) {
+        FlatMacDarkLaf.setup();
         SwingUtilities.invokeLater(MovieBrowser::showWindow);
     }
 
@@ -25,7 +30,8 @@ public class MovieBrowser {
 
     // create and show main ticket booking window
     private static void showWindow() {
-        JFrame window = new JFrame("Movie Ticket Booking");
+
+        JFrame window = new JFrame("Movie Ticket Booking App");
         DefaultListModel<String> movies = new DefaultListModel<>();
         JList<String> movieList = new JList<>(movies);
         movieList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -33,6 +39,18 @@ public class MovieBrowser {
         JButton load = new JButton("Load Movies");
         JButton show = new JButton("Show Times");
         JLabel status = new JLabel("Click Load Movies to begin");
+        JButton cancel = new JButton("Cancel Booking");
+
+        // flatlaf button styling
+
+        load.putClientProperty("JButton.buttonType", "roundRect");
+        load.setBackground(new Color(76, 110, 245));
+        load.setForeground(Color.WHITE);
+
+
+        show.putClientProperty("JButton.buttonType", "roundRect");
+        status.putClientProperty("JButton.buttonType", "roundRect");
+        cancel.putClientProperty("JButton.buttonType", "roundRect");
 
         load.addActionListener(event -> fetch("LIST_MOVIES", "MOVIES", status, titles -> {
             movies.clear();
@@ -70,7 +88,6 @@ public class MovieBrowser {
         });
 
         // cancel booking button
-        JButton cancel = new JButton("Cancel Booking");
 
         cancel.addActionListener(event -> {
             String confirmCode = JOptionPane.showInputDialog(window,
@@ -88,6 +105,7 @@ public class MovieBrowser {
         });
 
         JPanel bottom = new JPanel();
+        bottom.setBorder(new EmptyBorder(12, 16, 12, 16));
         bottom.add(load);
         bottom.add(show);
         bottom.add(cancel);
@@ -96,9 +114,19 @@ public class MovieBrowser {
         window.add(new JScrollPane(movieList), BorderLayout.CENTER);
         window.add(bottom, BorderLayout.SOUTH);
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.setSize(600, 280);
+        window.setSize(750, 450);
         window.setLocationRelativeTo(null);
+
+        // header with title and icon
+        JLabel header = new JLabel("Welcome to the movie ticket booking app!", new ImageIcon("assets/cinema.png"),SwingConstants.CENTER);
+        header.setIconTextGap(12);
+        header.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        window.add(header, BorderLayout.NORTH);
+
         window.setVisible(true);
+
+        movieList.setFixedCellHeight(38);
+        movieList.setBorder(new EmptyBorder(8, 12, 8, 12));
     }
 
     // method to diaplay the seats within the window
@@ -112,15 +140,72 @@ public class MovieBrowser {
         JLabel selected = new JLabel("Select an available seat.");
         List<String> selectedSeatsArr = new ArrayList<>();
 
+        // seat styles 
+        Color availableColor = new Color(84, 121, 184);
+        Color selectedColor = new Color(39, 134, 91);
+        Color bookedColor = new Color(180, 71, 83);
+        ImageIcon seatIcon = new ImageIcon("assets/seat.png");
+        ImageIcon bookedIcon = new ImageIcon("assets/booked.png");
+        
+
         // to create the seat buttons
         for (String seat : seats) {
             String[] parts = seat.split(":", 2);
             String label = parts[0];
             boolean booked = "1".equals(parts[1]);
 
-            // ternary operator > switch
-            JToggleButton button = new JToggleButton(booked ? "(X)" : label);
+            JToggleButton button = new JToggleButton(label, seatIcon) {
+
+            // override default styling - chatgpt
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                    java.awt.RenderingHints.KEY_ANTIALIASING,
+                    java.awt.RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                if (!isEnabled()) {
+                    g2.setColor(bookedColor);
+                } else if (isSelected()) {
+                    g2.setColor(selectedColor);
+                } else {
+                    g2.setColor(availableColor);
+                }
+
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g2.dispose();
+
+                super.paintComponent(g);
+            }
+        };
+
+        button.setContentAreaFilled(false);
+        button.setOpaque(false);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+
+        button.setHorizontalTextPosition(SwingConstants.CENTER);
+        button.setVerticalTextPosition(SwingConstants.BOTTOM);
+        button.setIconTextGap(4);
+
+        button.setForeground(Color.WHITE);
+
+            button.setHorizontalTextPosition(SwingConstants.CENTER);
+            button.setVerticalTextPosition(SwingConstants.BOTTOM);
+            button.setFocusPainted(false);
+
+            button.putClientProperty("JButton.buttonType", "roundRect");
+
+            // conditional rendering for seat selection state
+            button.setBackground(booked ? bookedColor : availableColor); // ternary operator > switch 
+            button.setIcon(booked ? bookedIcon : seatIcon);
+            button.setBackground(button.isSelected() ? selectedColor : availableColor);
+            button.setForeground(Color.WHITE);
+
             seatButtons.put(label, button);
+
             button.setEnabled(!booked);
 
             button.addActionListener(event -> {
@@ -130,8 +215,7 @@ public class MovieBrowser {
                     selectedSeatsArr.remove(label);
                 }
 
-                selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat"
-                        : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
+                selected.setText(selectedSeatsArr.isEmpty() ? "Select an available seat" : "Selected seat(s): " + String.join(", ", selectedSeatsArr));
             });
 
             grid.add(button);
@@ -196,13 +280,14 @@ public class MovieBrowser {
 
                                 if (wasEnabled != !isBooked) {
                                     button.setEnabled(!isBooked);
-
+                                    
+                                    // conditional rendering for seat selected / booked state
                                     if (isBooked) {
                                         button.setSelected(false);
                                         selectedSeatsArr.remove(label);
-                                        button.setText("(X)");
+                                        button.setBackground(bookedColor);
                                     } else {
-                                        button.setText(label);
+                                        button.setBackground(button.isSelected() ? selectedColor : availableColor);
                                     }
                                 }
                             }
@@ -222,9 +307,14 @@ public class MovieBrowser {
         refreshTimer.start();
 
         int choice = JOptionPane.showOptionDialog(
-                window, panel, "Book Ticket: " + movie + " - " + showtime,
-                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                null, new Object[] { "Book Seat", "Cancel" }, "Book Seat");
+                window,
+                panel,
+                "Book Ticket: " + movie + " - " + showtime,
+                JOptionPane.DEFAULT_OPTION, 
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                new Object[] { "Book Seat", "Cancel" },
+                "Book Seat");
 
         refreshTimer.stop();
 
@@ -277,13 +367,15 @@ public class MovieBrowser {
 
                         Object[] options = { "Copy Confirmation Code", "Close" };
 
+                        ImageIcon confirmationIcon = new ImageIcon("assets/ticket-check.png");
+
                         int choice = JOptionPane.showOptionDialog(
                                 window,
                                 bookingStr,
                                 "Booking Confirmation",
                                 JOptionPane.DEFAULT_OPTION,
                                 JOptionPane.INFORMATION_MESSAGE,
-                                null,
+                                confirmationIcon,
                                 options,
                                 options[0]);
 

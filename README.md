@@ -100,3 +100,15 @@ Tested ticket booking, cancellation, and database updates.
 ![Successful Cancellation](screenshots/day-10-cancellation.png)
 
 ![Updated Dashboard](screenshots/day-10-after-cancellation.png)
+
+## Day 11 - Styling with FlatLaf (Dark on MacOS) + Icons
+
+Added a few icons, better spacing, dark theme, seat colors showing seat availibility 
+
+### GUI
+![GUI](screenshots/day-11-pt1.png)
+
+### Improved Seat selection GUI
+![Seat selection GUI](screenshots/day-11-pt2.png)
+
+<sub><i>— Ayah</i></sub>

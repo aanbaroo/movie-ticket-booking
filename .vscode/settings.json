@@ -1,0 +1,8 @@
+{
+    "java.server.launchMode": "Standard",
+    "java.project.referencedLibraries": [
+        "lib/flatlaf-3.8.jar",
+        "lib/sqlite-jdbc-3.54.1.0.jar"
+    ]
+}
+//  im using vscode and having package finding issues. please dont remove! - Ayah
