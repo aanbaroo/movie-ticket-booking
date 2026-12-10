@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
 
 // Formatted document with extenstion !!! - Ayah
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
@@ -22,7 +22,7 @@ import com.formdev.flatlaf.FlatDarkLaf;
 // main public class
 public class MovieBrowser {
     public static void main(String[] args) {
-        FlatDarkLaf.setup();
+        FlatMacDarkLaf.setup();
         SwingUtilities.invokeLater(MovieBrowser::showWindow);
     }
 
@@ -118,7 +118,7 @@ public class MovieBrowser {
         window.setLocationRelativeTo(null);
 
         // header with title and icon
-        JLabel header = new JLabel("Welcome to the movie ticket booking app!", new ImageIcon("assets/cinema.png"),SwingConstants.CENTER);
+        JLabel header = new JLabel("Welcome to the movie ticket booking", new ImageIcon("assets/cinema.png"),SwingConstants.CENTER);
         header.setIconTextGap(12);
         header.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 20, 15, 20));
         window.add(header, BorderLayout.NORTH);
