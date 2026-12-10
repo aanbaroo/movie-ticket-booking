@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import com.formdev.flatlaf.themes.FlatMacDarkLaf;
+import com.formdev.flatlaf.FlatDarkLaf;
 
 // Formatted document with extenstion !!! - Ayah
 // comments are added by me to help organize code and thoughts, not added by ai (dont remove please) - Ayah
@@ -22,7 +22,7 @@ import com.formdev.flatlaf.themes.FlatMacDarkLaf;
 // main public class
 public class MovieBrowser {
     public static void main(String[] args) {
-        FlatMacDarkLaf.setup();
+        FlatDarkLaf.setup();
         SwingUtilities.invokeLater(MovieBrowser::showWindow);
     }
 
